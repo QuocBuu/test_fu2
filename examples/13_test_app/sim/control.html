@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>GSafe simulated bench</title><link rel="icon" href="data:,">
+<style>:root{color-scheme:light dark}body{font:15px/1.5 system-ui;max-width:640px;margin:20px auto;padding:0 16px}h1{font-size:19px}button{font:inherit;min-height:36px;margin:0 6px 6px 0;padding:4px 12px}button[aria-pressed=true]{background:#8a5a00;color:#fff}</style>
+<h1>Simulated bench: replaces manual work on the real board</h1><p id="out">…</p><h2>Inputs</h2><p id="i"></p><h2>Power</h2><p id="a"></p><h2>Inject faults</h2><p id="b"></p>
+<script>
+const A=[["vin",0,1,"24 V off"],["mv",3200,3850,"Low battery 3.2 V"]];
+const B=[["link",0,1,"Unplug LAN"],["loop232",0,1,"Remove RS-232 loopback"],["echo485",0,1,"Unplug RS-485"],["sim",0,1,"Remove SIM"],["modem",0,1,"Modem fault"],["eeprom",0,1,"EEPROM fault"],["rtc",0,1,"RTC stopped"],["iso",0,1,"+3V3_ISO lost"],["adc",0,1,"ADC fault"],["battery",0,1,"Remove battery"],["charger",0,1,"Charger fault"]];
+let s={};const make=(l,p)=>l.forEach(([k,on,off,t])=>{const b=document.createElement("button");b.textContent=t;b.dataset.k=k;b.dataset.on=on;b.onclick=()=>fetch(`/set?${k}=${s[k]==on?off:on}`).then(go);document.getElementById(p).append(b)});
+// Resistor = end-of-line resistor fitted and wire good; from there "Open" is a cut wire.
+for(let i=1;i<5;i++){const r=document.createElement("div");r.append("IN"+i+" ");[[0,"Open / wire cut"],[2,"Resistor"],[3,"Shorted"],[1,"Fault"]].forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.dataset.k="in"+i;b.dataset.on=v;b.setAttribute("aria-label","IN"+i+" "+t);b.onclick=()=>fetch(`/set?in${i}=${v}`).then(go);r.append(b)});document.getElementById("i").append(r)}
+make(A,"a");make(B,"b");
+async function go(){try{s=await(await fetch("/outputs")).json();document.getElementById("out").textContent="Board outputs: relay "+(s.relay?"ON":"off")+", buzzer "+(s.buzzer?"ON":"off")+", LEDs on: "+([0,1,2,3,4,5,6].filter(i=>s.leds>>i&1).map(i=>["D7 red","D7 green","D8 red","D8 green","D9 red","D9 green","D13 red"][i]).join(", ")||"none");
+document.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",s[b.dataset.k]==b.dataset.on))}catch(e){document.getElementById("out").textContent="Simulation stopped"}}
+setInterval(go,400);go()
+</script></html>

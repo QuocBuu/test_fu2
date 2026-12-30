@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GSafe G6 Test</title><link rel="icon" href="data:,">
+<style>
+:root{--bg:#f3f4f2;--card:#fff;--ink:#1c2321;--dim:#5d6864;--line:#d9ddda;--act:#0b5f57;--on:#fff;--ok:#1b7a3d;--bad:#b3261e;--warn:#8a5a00;--okb:#e2f2e6;--badb:#fbe6e4;--warnb:#fbefd6}
+@media(prefers-color-scheme:dark){:root{--bg:#141817;--card:#1d2322;--ink:#e8ecea;--dim:#9aa6a1;--line:#343c39;--act:#5cc2b4;--on:#0c1614;--ok:#74cf90;--bad:#ff9a90;--warn:#f0bf62;--okb:#1d3325;--badb:#3d211e;--warnb:#3a2f17}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header,main{max-width:1180px;margin:auto;padding:12px 16px}
+header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+h1{font-size:19px;margin:0 auto 0 0}h2{font-size:15px;margin:0 0 10px}
+.dim{color:var(--dim)}.num,td{font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding-top:0;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+main>div{display:grid;gap:14px;min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+button{font:inherit;min-height:36px;padding:5px 13px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--act)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--act);border-color:var(--act);color:var(--on);font-weight:600}
+button[aria-pressed=true]{background:var(--warnb);border-color:var(--warn);color:var(--warn);font-weight:600}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+input{font:inherit;min-height:36px;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row+.row,.row+pre,pre+.row{margin-top:10px}.grow{flex:1 1 130px}
+#lost,#restarted{max-width:1148px;margin:0 auto 12px;padding:10px 14px;border-radius:8px;background:var(--badb);color:var(--bad);font-weight:600}
+#ask{margin-top:12px;padding:12px;border-radius:8px;background:var(--warnb)}#ask p{margin:0 0 10px;font-size:18px;font-weight:600}
+table{width:100%;border-collapse:collapse}td{padding:6px 8px 6px 0;border-top:1px solid var(--line);vertical-align:middle}
+td:last-child{padding-right:0;text-align:right}td button{min-height:30px;padding:2px 10px}
+.tag{display:inline-block;min-width:74px;text-align:center;padding:1px 8px;border-radius:5px;font-size:13px;font-weight:600;background:var(--bg);color:var(--dim)}
+.s2{background:var(--okb);color:var(--ok)}.s3{background:var(--badb);color:var(--bad)}.s1,.s5{background:var(--warnb);color:var(--warn)}
+.tag.old{background:none;color:var(--dim);outline:1px dashed var(--dim);outline-offset:-1px}.age,.tag{white-space:nowrap}.lost .in div{border-style:dashed}.lost .in div,.lost #log,.lost pre{color:var(--dim)}.lost meter{opacity:.3}
+.in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.in div{border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center}
+.in+.row{margin-top:10px}.alarm{color:var(--bad);font-weight:600}.in b{display:block}.in .bad{background:var(--badb);color:var(--bad)}.in .warn{background:var(--warnb);color:var(--warn)}.warning{color:var(--warn);font-weight:600}
+meter{width:100%;height:18px}.big{font-size:26px;font-weight:600}
+pre{margin:0;padding:8px;min-height:36px;max-height:150px;overflow:auto;background:var(--bg);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+#log{max-height:230px;overflow:auto}#log td{padding:4px 8px 4px 0}#log td:last-child{text-align:left}
+</style></head><body>
+<header><h1>GSafe G6 Test</h1><span id="net" class="dim num">Connecting…</span></header>
+<div id="lost" role="alert" hidden>Connection to the board lost. Ethernet and MQTT count as failed, everything else on this page is old. The page reconnects by itself.</div>
+<div id="restarted" role="alert" hidden><span id="rtext"></span> <button id="rok">Dismiss</button></div>
+<main><div>
+<section><h2>Test board</h2>
+<div class="row"><input id="serial" class="grow" placeholder="Board serial number" aria-label="Board serial number"><button class="main" id="all">Test all</button><button id="stop">Stop</button><button id="report">Download report</button></div>
+<div class="row warning" id="needv">Before you start: measure VREFP on this board and save it under "Battery and power". Without it the battery test is skipped.</div>
+<div class="row dim num" id="sum"></div>
+<div id="ask" role="status" hidden><p id="q"></p><div class="row"><button class="main" id="yes">Pass</button><button id="no">Fail</button><button id="skip">Abandon this test</button><span id="left" class="num"></span></div></div>
+</section>
+<section><h2>Results</h2><table><tbody id="tests"></tbody></table></section>
+</div><div>
+<section><h2>Supervision and alarms</h2>
+<div class="in" id="ins"></div>
+<div class="row"><button id="mon">Supervision</button><span id="monText" class="dim"></span></div>
+<div class="row"><span id="mq"></span></div><div class="row alarm" id="und" hidden></div>
+<div id="log" class="row"><table><tbody id="events"></tbody></table></div></section>
+<section><h2>Battery and power</h2>
+<div class="row"><span class="big num" id="pct"></span><span id="mv" class="num"></span></div>
+<meter id="bat" min="0" max="100" low="15" high="40" optimum="100" aria-label="Battery level"></meter>
+<div class="row num" id="pw"></div>
+<div class="row"><label for="vref">Measured VREFP (mV)</label><input id="vref" type="number" min="1000" max="3600" step="1" style="width:100px"><button id="setv">Save</button><button id="chg">Charge</button></div></section>
+<section><h2>LEDs, buzzer, relay</h2><div class="row" id="leds"></div><div class="row"><button id="buz">Buzzer</button><button id="rel">Relay</button></div></section>
+<section><h2>Communication</h2>
+<div class="row"><input id="t232" class="grow" value="GSafe 232" aria-label="Text to send on RS-232"><button id="b232">Send RS-232</button></div><pre id="r232"></pre>
+<div class="row"><input id="t485" class="grow" value="GSafe 485" aria-label="Text to send on RS-485"><button id="b485">Send RS-485</button></div><pre id="r485"></pre>
+<div class="row"><input id="tat" class="grow" value="ATI" aria-label="AT command"><button id="bat2">Send AT</button><button id="lte">Modem power key</button></div><pre id="rat"></pre>
+<div class="row"><input id="bip" class="grow" placeholder="MQTT broker IP" aria-label="MQTT broker IP"><input id="bport" type="number" value="1884" style="width:84px" aria-label="Broker port"><button id="bmq">Connect MQTT</button></div></section>
+</div></main>
+<script>
+const $=i=>document.getElementById(i),N={eth:"Ethernet",mqtt:"MQTT",power:"24 V supply",battery:"Battery (ADC)",charger:"Charger",eeprom:"EEPROM",rtc:"RTC",rs232:"RS-232",rs485:"RS-485",lte:"LTE",led:"LED",buzzer:"Buzzer",relay:"Relay",supervision:"Supervision and signalling"},
+ST=["Not run","Running","Pass","Fail","Skipped","Your turn"],IN=["Open","Fault","Resistor","Shorted"],LED=["Battery red","Battery green","Power red","Power green","Alarm red","Alarm green","LTE red"],
+EV=["Started",a=>"Alarm on IN"+a,a=>"Alarm cleared on IN"+a,"24 V lost","24 V restored","Supervision on","Supervision off",a=>"MQTT broker received the signal ("+a+" ms)","LAN link lost","LAN link restored","MQTT broker connection lost","MQTT broker connection restored",a=>a+(a>1?" late messages":" late message")+" delivered to the MQTT broker",a=>"Line fault on IN"+a+": wire cut",a=>"Line fault on IN"+a,a=>"Line OK again on IN"+a];
+let S=null,fail=0,lost=false,answered=0,restarts=[],noSerial=false;
+const text=(e,t)=>{if(e.textContent!==t)e.textContent=t},press=(e,v)=>e.setAttribute("aria-pressed",!!v);
+async function get(url,opt,limit=4000){const c=new AbortController,t=setTimeout(()=>c.abort(),limit);try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t)}}
+async function cmd(c,o={}){try{const r=await get("/api/cmd",{method:"POST",body:"c="+c+Object.entries(o).map(([k,v])=>"&"+k+"="+encodeURIComponent(v)).join("")});
+if(!r.ok){const a=await r.json().catch(()=>({}));note(a.busy?"Not possible now: a test or supervision is running.":BAD[c]||"The board did not accept this command.")}}catch(e){note("Could not send the command.")}poll(true)}
+const long="The text is empty or too long (256 bytes at most).",BAD={vref:"VREFP must be a whole number from 1000 to 3600 mV.",mqtt:"Enter the broker as an IP address, like 192.168.1.10, and a port up to 65535.",tx232:long,tx485:long,at:long};
+// Received bytes come one per character: show UTF-8 text as such.
+const utf8=s=>new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)));
+let noteT;function note(t){text($("sum"),t);clearTimeout(noteT);noteT=setTimeout(()=>{noteT=0;S&&draw()},4000)}
+const ago=ms=>{const s=ms/1000;return s<10?"just now":s<60?Math.floor(s/10)*10+" s ago":s<3600?Math.floor(s/60)+" min ago":Math.floor(s/3600)+" h ago"};
+// What the page may claim: without a connection, Ethernet and MQTT fail and the other results are old.
+function results(){const gone=lost?Date.now()-answered:0;return S.tests.map((t,i)=>{
+if(lost&&(t.id=="eth"||t.id=="mqtt"))return{...t,status:3,value:null,detail:"No connection to the board",age_ms:null,old:false};
+const open=S.pending>>i&1||t.status==1||t.status==5;return{...t,age_ms:!open&&t.status>1?(S.ms-t.ms>>>0)+gone:null,old:lost}})}
+const off=()=>document.querySelectorAll("main button").forEach(b=>{if(b.id!="report")b.disabled=true});
+const row=(...c)=>{const r=document.createElement("tr");for(const x of c){const d=document.createElement("td");d.append(x);r.append(d)}return r};
+function build(){S.tests.forEach((t,i)=>{const g=document.createElement("span"),d=document.createElement("span"),b=document.createElement("button");b.textContent="Test";b.onclick=()=>cmd("test",{i});
+b.setAttribute("aria-label","Test "+N[t.id]);const n=document.createElement("span");n.textContent=N[t.id];const a=document.createElement("span"),w=document.createElement("span");a.className="dim age";w.append(d,a);$("tests").append(row(n,g,w,b))});
+LED.forEach((n,i)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>cmd("led",{i,v:S.leds>>i&1?0:1});$("leds").append(b)});
+for(let i=0;i<4;i++){const d=document.createElement("div");d.innerHTML="IN"+(i+1)+"<b></b>";$("ins").append(d)}
+if(S.vref_set)$("vref").value=S.vref;$("bip").value=S.broker_port?S.broker:localStorage.broker||"";if(S.broker_port)$("bport").value=S.broker_port}
+const clock=s=>[s/3600,s/60%60,s%60].map(x=>String(x|0).padStart(2,"0")).join(":");
+function draw(){const s=S,busy=s.current!==null||s.pending>0,cur=s.current!==null?s.tests[s.current]:null;
+text($("net"),`${s.ip} (${["no address yet","DHCP","static IP"][s.dhcp]}) · Board ${s.id} · ${s.xip?"XIP":"UART"} build · RTC ${s.rtc===null?"error":clock(s.rtc)}`);
+const shown=results();shown.forEach((t,i)=>{const c=$("tests").rows[i].cells,g=c[1].firstChild,wait=t.status!=1&&s.pending>>i&1,open=wait||t.status==1||t.status==5;
+g.className="tag "+(t.old?"old":"s"+(wait&&!lost?0:t.status));text(g,t.old?(open?"Unknown":t.status?"Old: "+ST[t.status]:ST[0]):wait&&!lost?"Queued":ST[t.status]);
+const m=t.old&&open?"Was not finished":t.detail+(t.value===null?"":": "+t.value);text(c[2].firstChild.firstChild,m);
+text(c[2].firstChild.lastChild,t.age_ms===null?"":(m?" · ":"")+ago(t.age_ms));c[3].firstChild.disabled=busy||s.monitor&&t.id!="supervision"});
+const count=l=>{const n=k=>l.filter(t=>t.status==k).length;return`${n(2)} passed · ${n(3)} failed · ${n(4)} skipped · ${l.length-n(2)-n(3)-n(4)} not finished`};
+if(!noteT)text($("sum"),lost?`${shown.filter(t=>!t.old).length} failed: no connection. Old results: ${count(shown.filter(t=>t.old))}`:count(shown));
+$("needv").hidden=!!s.vref_set;
+["setv","bmq","yes","no","skip"].forEach(i=>$(i).disabled=false);
+$("all").disabled=busy;$("stop").disabled=!busy;
+const ask=cur&&cur.status==5,guide=s.prompt!=="";$("ask").hidden=!ask&&!guide;$("yes").hidden=$("no").hidden=!ask;$("skip").hidden=!guide;
+text($("q"),ask?cur.detail:s.prompt+(s.prompt_arg===null?"":s.prompt_arg));text($("left"),guide&&s.left!==null?s.left+" s left":"");
+s.inputs.forEach((v,i)=>{const d=$("ins").children[i];const cut=s.line_faults>>i&1;d.className=v==3?"bad":v==1||cut?"warn":"";text(d.lastChild,cut&&v==0?"Wire cut":IN[v])});
+const faults=s.inputs.flatMap((v,i)=>s.line_faults>>i&1?["IN"+(i+1)]:[]).join(", ");
+press($("mon"),s.monitor);text($("mon"),s.monitor?"Stop supervision":"Start supervision");$("mon").disabled=busy;
+$("monText").className=s.monitor&&(s.alarms||s.power_alarm)?"alarm":s.monitor&&faults?"warning":"dim";text($("monText"),s.monitor?(s.alarms||s.power_alarm?"Alarm active"+(faults?", line fault on "+faults:""):faults?"No alarm. Line fault on "+faults+": check the wire":"Normal, watching"):"When on, a shorted input switches the relay and buzzer and sends an alarm. Loss of 24 V sounds the buzzer and sends an alarm. An input with an end-of-line resistor reports a cut wire.");
+text($("mq"),"MQTT: "+(s.mqtt?`connected to ${s.broker}:${s.broker_port}`:s.broker_port?`connecting to ${s.broker}:${s.broker_port}…`:"broker not set"));
+const und=s.undelivered;$("und").hidden=!und.length;text($("und"),und.length+(und.length>1?" alarm messages":" alarm message")+" not delivered to the MQTT broker. Sent again when it reconnects.");
+const key=s.events.map(e=>e[0]+"."+e[3]).join()+"/"+und;if($("events").dataset.k!==key){$("events").dataset.k=key;$("events").replaceChildren(...s.events.map(e=>{const f=EV[e[2]];return row((e[1]/1000).toFixed(1)+" s",(typeof f=="function"?f(e[3]):f)+(und.includes(e[0])?" · not delivered to MQTT":""))}))}
+text($("pct"),s.adc_ok?s.percent+" %":"ADC error");text($("mv"),`${(s.mv/1000).toFixed(2)} V · ADC ${s.raw}/4095`);$("bat").value=s.percent;
+text($("pw"),`24 V: ${s.vin?"present":"lost, running on battery"} · `+(s.xip?"Charger state is not available in the XIP build":s.chg_stat==0?"Charging":s.charge?"Not charging":"Charging disabled")+(s.vref_set?"":" · VREFP not entered, voltage is approximate"));
+$("chg").disabled=busy||s.xip;text($("chg"),s.charge?"Disable charging":"Enable charging");
+[...$("leds").children].forEach((b,i)=>{press(b,s.leds>>i&1);b.disabled=busy||s.monitor});press($("buz"),s.buzzer);press($("rel"),s.relay);$("buz").disabled=busy;$("rel").disabled=busy||s.monitor;
+$("b232").disabled=$("bat2").disabled=$("lte").disabled=busy;$("b485").disabled=busy||s.xip;
+if(lost)drawLost();
+text($("r232"),utf8(s.rx232)||"Nothing received");text($("r485"),s.xip?"RS-485 is not available in the XIP build":utf8(s.rx485)||"Nothing received");text($("rat"),utf8(s.at).trim()||(s.at_busy&&!lost?"Waiting for the answer…":"No answer"))}
+// Nothing below is measured any more: show no value that could be read as live.
+function drawLost(){off();$("needv").hidden=$("und").hidden=true;$("ask").hidden=true;
+text($("net"),`No answer from ${S.ip} · Board ${S.id} · last answer ${new Date(answered).toLocaleTimeString("en-GB")} (${ago(Date.now()-answered)})`);
+[...$("ins").children].forEach(d=>{d.className="";text(d.lastChild,"Unknown")});
+$("monText").className="dim";text($("monText"),(S.monitor?"Supervision was on":"Supervision was off")+" at the last answer.");
+text($("mq"),"MQTT: unknown, no connection to the board");text($("pct"),"Unknown");text($("mv"),"");$("bat").value=0;text($("pw"),"24 V and charger: unknown, no connection to the board");
+document.querySelectorAll("[aria-pressed]").forEach(b=>press(b,false))}
+// Every start of a board has its own boot number. In case two are equal: ms and event numbers only grow while it runs.
+function checkRestart(old,gap){const newest=s=>s.events.length?s.events[0][0]:0;
+if(S.boot===old.boot&&S.ms>=old.ms+gap-Math.max(5000,gap*.05)&&newest(S)>=newest(old))return;
+const t=old.current===null?null:old.tests[old.current],step=t?N[t.id]+(old.prompt?", step: "+old.prompt+(old.prompt_arg??""):""):old.pending?"Between two tests":null;
+restarts.push({time:new Date().toISOString(),serial:lastSerial,during:step,uptime_ms:old.ms,results_before:Object.fromEntries(old.tests.map(t=>[t.id,ST[t.status]]))});
+text($("rtext"),(step?`The board restarted during the test (${step}).`:"The board restarted, or another board was connected.")+" All earlier results are lost. Serial number and VREFP were cleared: enter them again for the board that is connected now.");$("serial").value="";noSerial=false;
+$("vref").value="";$("restarted").hidden=false}
+let lastSerial="",heard=0,timer,inflight=false,again=false;
+function connection(ok){lost=!ok;$("lost").hidden=ok;document.body.classList.toggle("lost",lost)}
+async function poll(now){if(inflight){again=again||now;return}inflight=true;clearTimeout(timer);
+try{const r=await get("/api/state",{},2000),old=S,then=heard;S=await r.json();answered=Date.now();heard=performance.now();if(old)checkRestart(old,heard-then);lastSerial=$("serial").value.trim();if(!$("tests").rows.length)build();fail=0;connection(true);
+draw()}
+catch(e){if(++fail>1){connection(false);if(S)draw();else off()}}
+inflight=false;timer=setTimeout(poll,again?50:500);again=false}
+$("all").onclick=()=>cmd("all");$("stop").onclick=()=>cmd("stop");$("skip").onclick=()=>cmd("skip");
+$("yes").onclick=()=>cmd("verdict",{i:S.current,v:1});$("no").onclick=()=>cmd("verdict",{i:S.current,v:0});
+$("rok").onclick=()=>$("restarted").hidden=true;$("serial").oninput=()=>noSerial=false;
+$("mon").onclick=()=>cmd("monitor",{v:S.monitor?0:1});$("buz").onclick=()=>cmd("buzzer",{v:S.buzzer?0:1});$("rel").onclick=()=>cmd("relay",{v:S.relay?0:1});
+$("chg").onclick=()=>cmd("charge",{v:S.charge?0:1});$("setv").onclick=()=>{const v=$("vref").value;if(/^\d{4}$/.test(v)&&v>=1000&&v<=3600)cmd("vref",{v});else note(BAD.vref)};
+$("b232").onclick=()=>cmd("tx232",{s:$("t232").value});$("b485").onclick=()=>cmd("tx485",{s:$("t485").value});$("bat2").onclick=()=>cmd("at",{s:$("tat").value});$("lte").onclick=()=>cmd("ltepower");
+$("bmq").onclick=()=>{localStorage.broker=$("bip").value;cmd("mqtt",{i:S.id,v:$("bport").value,s:$("bip").value.trim()})};
+$("report").onclick=()=>{if(!S)return;if(!$("serial").value.trim()&&!noSerial){noSerial=true;$("serial").focus();return note("The serial number is empty. Enter it, or press Download report again to save without it.")}
+const serial=$("serial").value.trim()||"unknown",time=new Date().toISOString();
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({serial,time,connection:lost?"lost":"ok",last_answer:new Date(answered).toISOString(),
+...(lost?{note:"Connection to the board lost: eth and mqtt failed, all other values are from last_answer."}:{}),...S,...(lost?{mqtt:0,link:null}:{}),tests:results(),restarts},null,1)],{type:"application/json"}));
+a.download=`gsafe_${serial.replace(/[^\w-]/g,"_")}_${time.slice(0,19).replace(/:/g,"")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+off();poll();
+</script></body></html>

@@ -1,0 +1,1 @@
+RS-485 uses PD0..PD2, the QSPI bus in the XIP build.

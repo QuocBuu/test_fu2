@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22)
+project(14_cmd_test C ASM)
+include(${CMAKE_CURRENT_LIST_DIR}/../common/gsafe.cmake)
+set(app ${CMAKE_CURRENT_LIST_DIR}/../13_test_app/src)
+gsafe_example(main.c ${app}/hal_board.c ${app}/w5500.c ${app}/text.c)
+target_include_directories(${PROJECT_NAME} PRIVATE ${app})
+target_compile_definitions(${PROJECT_NAME} PRIVATE APP_NAME="14_cmd_test")

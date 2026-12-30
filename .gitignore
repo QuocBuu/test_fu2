@@ -1,0 +1,4 @@
+examples/build/
+__pycache__/
+# Board design files: this repository is public
+GSafe_G6_Handover_Rev1.2/
